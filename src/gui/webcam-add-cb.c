@@ -7,6 +7,9 @@
 #include "../common/import-export.h"
 #include "../common/macros.h"
 
+// Nikos(24.09.2025)
+#include "stdio.h"
+
 
 typedef struct config_data_t {
     GtkWidget *diag;
@@ -43,12 +46,25 @@ webcam_add_cb (GSimpleAction *simple,
 
     zbar_processor_t *proc = zbar_processor_create (1);
     zbar_processor_set_config (proc, ZBAR_NONE, ZBAR_CFG_ENABLE, 1);
-    if (zbar_processor_init (proc, "/dev/video0", 1)) {
+
+    ///////////////////////////////////////////////////////////////////////////////////////////
+    // Nikos (24.09.2025): Edit the default camera device
+
+    printf("Trying to read the camera_device settings\n");
+    GKeyFile *kf = get_kf_ptr ();
+    gchar* camera_device = g_key_file_get_string (kf, "config", "camera_device", NULL);
+    printf("camera_device: %s\n", camera_device);
+
+    // if (zbar_processor_init (proc, "/dev/video0", 1)) {
+    // if (zbar_processor_init (proc, "/dev/video2", 1)) {
+    if (zbar_processor_init (proc, camera_device, 1)) {
         show_message_dialog (app_data->main_window, "Couldn't initialize the webcam", GTK_MESSAGE_ERROR);
         zbar_processor_destroy (proc);
+        g_free (camera_device);
         g_free (cfg_data);
         return;
     }
+    ///////////////////////////////////////////////////////////////////////////////////////////
     zbar_processor_set_data_handler (proc, scan_qrcode, cfg_data);
     zbar_processor_set_visible (proc, 1);
     zbar_processor_set_active (proc, 1);
@@ -78,6 +94,7 @@ webcam_add_cb (GSimpleAction *simple,
         g_free (cfg_data);
     }
     g_object_unref (builder);
+    g_free (camera_device);
 }
 
 
